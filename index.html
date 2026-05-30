@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>የካ ፅዳት | Official Pink V9.6 Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --pink: #ff007f; --bg: #0d0006; }
+        body { background: var(--bg); color: #fff; font-family: 'Segoe UI', Roboto, sans-serif; overflow-x: hidden; }
+        .pink-neon { color: var(--pink); text-shadow: 0 0 10px var(--pink), 0 0 20px var(--pink); }
+        .glass-pink { background: rgba(45, 0, 22, 0.85); border: 2px solid var(--pink); border-radius: 20px; box-shadow: 0 0 20px rgba(255, 0, 127, 0.2); }
+        .btn-pink { background: var(--pink); color: #000; font-weight: 900; border-radius: 12px; transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .input-pink { background: rgba(255, 0, 127, 0.05); border: 1px solid var(--pink); color: #fff; padding: 12px; border-radius: 10px; width: 100%; outline: none; }
+        #reader { width: 100% !important; border: none !important; border-radius: 15px; overflow: hidden; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const App = () => {
+            const [view, setView] = useState('landing');
+            const [complaints, setComplaints] = useState(() => JSON.parse(localStorage.getItem('yeka_v9_db')) || []);
+            const [keys, setKeys] = useState(() => JSON.parse(localStorage.getItem('yeka_v9_keys')) || { admin: '1111', creator: '2222' });
+            const [ui, setUi] = useState({ scanning: false, location: null });
+            
+            const weredas = ["ወረዳ 01", "ወረዳ 02", "ወረዳ 03", "ወረዳ 04", "ወረዳ 05", "ወረዳ 06", "ወረዳ 07", "ወረዳ 08", "ወረዳ 09", "ወረዳ 10", "ወረዳ 11", "ወረዳ 12"];
+
+            useEffect(() => { localStorage.setItem('yeka_v9_db', JSON.stringify(complaints)); }, [complaints]);
+
+            // QR ስካን ካደረገ በኋላ በቀጥታ ወደ ፎርሙ ይወስዳል
+            const startScan = () => {
+                setUi({...ui, scanning: true});
+                setTimeout(() => {
+                    const scanner = new Html5Qrcode("reader");
+                    scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, 
+                    () => { scanner.stop(); setUi({...ui, scanning: false}); setView('citizen'); }, 
+                    () => {}).catch(() => alert("ካሜራ መክፈት አልተቻለም"));
+                }, 300);
+            };
+
+            const handleFileScan = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                new Html5Qrcode("hidden-reader").scanFile(file, true)
+                    .then(() => setView('citizen'))
+                    .catch(() => alert("በምስሉ ላይ QR ኮድ አልተገኘም!"));
+            };
+
+            const submitForm = (e) => {
+                e.preventDefault();
+                const data = Object.fromEntries(new FormData(e.target).entries());
+                setComplaints([{ ...data, id: Date.now(), status: 'New', time: new Date().toLocaleString() }, ...complaints]);
+                alert("ቅሬታዎ ተመዝግቧል!");
+                setView('landing');
+            };
+
+            return (
+                <div className="min-h-screen max-w-md mx-auto flex flex-col p-4">
+                    {view === 'landing' && (
+                        <div className="space-y-6 pt-10">
+                            <h2 className="text-3xl font-black text-center pink-neon">የየካ ፅዳት</h2>
+                            <div className="glass-pink p-6 text-center">
+                                <p className="mb-4 text-xs font-black uppercase">ቅሬታ ለማቅረብ ስካን ያድርጉ</p>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <button onClick={startScan} className="btn-pink py-4 text-[10px] uppercase">ካሜራ</button>
+                                    <label className="bg-white/5 border border-pink-500 rounded-xl py-4 cursor-pointer text-[10px] font-black uppercase">
+                                        ጋላሪ
+                                        <input type="file" accept="image/*" className="hidden" onChange={handleFileScan} />
+                                    </label>
+                                </div>
+                            </div>
+                            <div id="hidden-reader" className="hidden"></div>
+                            {ui.scanning && <div id="reader" className="mt-4"></div>}
+                        </div>
+                    )}
+                    
+                    {view === 'citizen' && (
+                        <form onSubmit={submitForm} className="glass-pink p-6 space-y-4">
+                            <h2 className="text-xl font-black text-center pink-neon">አዲስ ቅሬታ</h2>
+                            <input name="name" placeholder="ሙሉ ስም" required className="input-pink" />
+                            <input name="phone" placeholder="ስልክ ቁጥር" required className="input-pink" />
+                            <select name="wereda" className="input-pink" required>
+                                <option value="">ወረዳ ይምረጡ</option>
+                                {weredas.map(w => <option key={w} value={w}>{w}</option>)}
+                            </select>
+                            <button type="submit" className="btn-pink w-full py-4 uppercase">ሪፖርት ላክ</button>
+                            <button onClick={() => setView('landing')} className="w-full text-[10px] opacity-50">ተመለስ</button>
+                        </form>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
